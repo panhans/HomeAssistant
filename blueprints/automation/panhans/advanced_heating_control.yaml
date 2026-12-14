@@ -48,7 +48,7 @@ blueprint:
     [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=uptime)
 
 
-    **Version**: 5.5.10
+    **Version**: 5.5.11
 
     **Help & FAQ**: [Advanced Heating Control](https://community.home-assistant.io/t/advanced-heating-control/469873)
 
@@ -1884,6 +1884,8 @@ trigger:
   - trigger: state
     entity_id: !input input_trvs
     attribute: temperature
+    not_to:
+      - null
     for:
       seconds: 5
     id: temperature_change_valve_target
@@ -3398,7 +3400,7 @@ variables:
           {% set opening_max = state_attr(open_valve_entity,'max') | int(100) %}
 
           {% if opening_min < 0 %}
-            {% set opening_max = opening_max + abs(opening_min) %}
+            {% set opening_max = opening_max + opening_min | abs %}
           {% endif %}
 
           {% set opening_abs = opening_max %}
@@ -3491,7 +3493,7 @@ variables:
     {% set n = namespace(dict=[]) %}
 
     {% if is_native_calibration_trigger %}
-      {% for valve in valves_tado %}
+      {% for valve in valves_tado if state_attr(valve, 'current_temperature') is number %}
 
         {% set offset_old = state_attr(valve, 'offset_celsius') | float(0) %}
         {% set local_temperature = state_attr(valve, 'current_temperature') | float %}
@@ -3530,7 +3532,7 @@ variables:
     {% set n = namespace(dict=[]) %}
 
     {% if is_native_calibration_trigger and is_calibration_enabled %}
-      {% for valve in valves_calibration_common %}
+      {% for valve in valves_calibration_common if state_attr(valve, 'current_temperature') is number %}
 
         {% set calibration_entity = device_entities(device_id(valve)) |
                                     expand | selectattr('domain','in','number') |
@@ -3825,6 +3827,7 @@ actions:
                     - delay: !input input_action_call_delay
 
                 - action: number.set_value
+                  continue_on_error: true
                   data:
                     value: "{{ float(calibration_value) }}"
                   target:
@@ -4002,6 +4005,7 @@ actions:
                           value_template: "{{ states(thermostat) | lower != mode | lower  }}"
                       then:
                         - action: climate.set_hvac_mode
+                          continue_on_error: true
                           data:
                             entity_id: "{{ thermostat }}"
                             hvac_mode: "{{ mode }}"
@@ -4014,6 +4018,7 @@ actions:
                           value_template: "{{ state_attr(thermostat, 'temperature') != temp_target and mode != 'off' }}"
                       then:
                         - action: climate.set_temperature
+                          continue_on_error: true
                           data:
                             entity_id: "{{ thermostat }}"
                             temperature: "{{ temp_target | float }}"
