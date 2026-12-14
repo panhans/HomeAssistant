@@ -3400,7 +3400,7 @@ variables:
           {% set opening_max = state_attr(open_valve_entity,'max') | int(100) %}
 
           {% if opening_min < 0 %}
-            {% set opening_max = opening_max + abs(opening_min) %}
+            {% set opening_max = opening_max + opening_min | abs %}
           {% endif %}
 
           {% set opening_abs = opening_max %}
