@@ -3137,15 +3137,6 @@ variables:
   is_window_trigger: "{{ trigger_id_defined and 'temperature_change_window_' in trigger.id }}"
   is_liming_trigger: "{{ trigger_id_defined and 'temperature_change_liming_protection' in trigger.id }}"
 
-  is_bllaaaa: >
-    {% if trigger_id_defined and 'temperature_change_window_on' in trigger.id %}
-        {{ true }}
-    {% elif trigger_id_defined and 'temperature_change_window_off' not in trigger.id %}
-      {{ false }}
-    {% elif input_window_open_temperature | float(0) > 0 and (is_off_if_nobody_home_and_window_open_temp and not is_anybody_home_or_proximity)  %}
-      {{ true }}
-    {% endif %}
-
   is_changes_trigger: >
     {% if state_window %}
       {% if trigger_id_defined and 'temperature_change_window_on' in trigger.id %}
