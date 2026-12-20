@@ -3172,7 +3172,18 @@ variables:
     {{ (is_change_trigger or trigger.id == 'temperature_change_heating_adjustment') and (state_window or state_party) }}
 
   # scene management
-  scene_entities: "{{ valves }}"
+  scene_snapshot_entities: "{{ valves_off_mode }}"
+  # AHC never changes the hvac mode of a valve without an off mode, and some (e.g. tuya_local) reject every hvac mode write: state 'unknown' makes the scene restore skip set_hvac_mode
+  scene_entities_without_hvac_mode: >
+    {% set n = namespace(entities=[]) %}
+    {% for valve in valves_without_off_mode %}
+      {% set a = namespace(items=[('state', 'unknown')]) %}
+      {% for attribute in ['temperature', 'target_temp_high', 'target_temp_low', 'preset_mode', 'swing_mode', 'swing_horizontal_mode', 'fan_mode', 'humidity'] if state_attr(valve, attribute) != none %}
+        {% set a.items = a.items + [(attribute, state_attr(valve, attribute))] %}
+      {% endfor %}
+      {% set n.entities = n.entities + [(valve, dict(a.items))] %}
+    {% endfor %}
+    {{ dict(n.entities) }}
   scene_window_id: "{{ 'scene.' + this.entity_id | replace('automation.','') | replace('.','_') + '_window' }}"
   scene_party_id: "{{ 'scene.' + this.entity_id | replace('automation.','') | replace('.','_') + '_party' }}"
   scenes_all: "{{ [scene_window_id, scene_party_id] }}"
@@ -3882,7 +3893,8 @@ actions:
         then:
           - action: scene.create
             data:
-              snapshot_entities: "{{ scene_entities }}"
+              snapshot_entities: "{{ scene_snapshot_entities }}"
+              entities: "{{ scene_entities_without_hvac_mode }}"
               scene_id: "{{ scene_to_create.split('.')[1] }}"
 
       # scene destroy
