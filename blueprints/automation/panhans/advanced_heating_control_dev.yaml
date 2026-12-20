@@ -3085,15 +3085,15 @@ variables:
 
   # scene management
   scene_snapshot_entities: "{{ valves_off_mode }}"
-  # AHC never changes the hvac mode of a valve without an off mode, and some (e.g. tuya_local) reject every hvac mode write: state 'unknown' makes the scene restore skip set_hvac_mode
+  # state 'unknown' skips set_hvac_mode on restore: valves without off keep their mode, and some reject any mode write (#114)
   scene_entities_without_hvac_mode: >
     {% set n = namespace(entities=[]) %}
     {% for valve in valves_without_off_mode %}
-      {% set a = namespace(items=[('state', 'unknown')]) %}
+      {% set attrs = namespace(items=[('state', 'unknown')]) %}
       {% for attribute in ['temperature', 'target_temp_high', 'target_temp_low', 'preset_mode', 'swing_mode', 'swing_horizontal_mode', 'fan_mode', 'humidity'] if state_attr(valve, attribute) != none %}
-        {% set a.items = a.items + [(attribute, state_attr(valve, attribute))] %}
+        {% set attrs.items = attrs.items + [(attribute, state_attr(valve, attribute))] %}
       {% endfor %}
-      {% set n.entities = n.entities + [(valve, dict(a.items))] %}
+      {% set n.entities = n.entities + [(valve, dict(attrs.items))] %}
     {% endfor %}
     {{ dict(n.entities) }}
   scene_window_id: "{{ 'scene.' + this.entity_id | replace('automation.','') | replace('.','_') + '_window' }}"
