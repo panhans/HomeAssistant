@@ -3208,7 +3208,7 @@ variables:
             {% set ref_temp = value_temperature_sensor | float(current_valve_temp) %}
           {% endif %}
 
-          {% if is_heat_only_if_below_real_temp and iif(factor == 1, target_temperature <= ref_temp, target_temperature >= ref_temp) %}
+          {% if not set_max_temperature and is_heat_only_if_below_real_temp and iif(factor == 1, target_temperature <= ref_temp, target_temperature >= ref_temp) %}
             {% set mode = 'off' %}
           {% endif %}
 
