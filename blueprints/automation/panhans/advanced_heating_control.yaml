@@ -3137,9 +3137,17 @@ variables:
   is_window_trigger: "{{ trigger_id_defined and 'temperature_change_window_' in trigger.id }}"
   is_liming_trigger: "{{ trigger_id_defined and 'temperature_change_liming_protection' in trigger.id }}"
 
+  # start, reload and manual runs re-check an already open window, because its
+  # window_on trigger may have fired while the automation was off or HA was down
+  is_window_recheck_trigger: >
+    {{ trigger.platform == none or
+       (trigger_id_defined and trigger.id in ['temperature_change_hastart', 'temperature_change_reload']) }}
+
   is_changes_trigger: >
     {% if state_window %}
       {% if trigger_id_defined and 'temperature_change_window_on' in trigger.id %}
+        {{ true }}
+      {% elif is_window_recheck_trigger %}
         {{ true }}
       {% elif input_window_open_temperature | float(0) > 0 and is_off_if_nobody_home and is_off_if_nobody_home_and_window_open_temp %}
         {{ true }}
