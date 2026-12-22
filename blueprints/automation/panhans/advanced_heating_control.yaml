@@ -48,7 +48,7 @@ blueprint:
     [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=uptime)
 
 
-    **Version**: 5.5.11
+    **Version**: 5.5.12
 
     **Help & FAQ**: [Advanced Heating Control](https://community.home-assistant.io/t/advanced-heating-control/469873)
 
@@ -2156,7 +2156,8 @@ trigger:
         {% if state in ['unknown','unavailable'] %}
           {% set outside_state = input_fallback_outside_temperature_unavailable %}
         {% else%}
-          {% set state = iif(is_number(state) == true, state, state_attr(input_mode_outside_temperature,'temperature'))%}
+          {% set outside_temperature_attribute = 'temperature' %}
+          {% set state = iif(is_number(state) == true, state, state_attr(input_mode_outside_temperature, outside_temperature_attribute))%}
 
           {% if is_number(state) %}
             {% set outside_state = (state | float - input_mode_outside_temperature_threshold | float) * factor < 0 %}
@@ -2190,7 +2191,8 @@ trigger:
         {% if state in ['unknown','unavailable'] %}
           {% set outside_state = input_fallback_outside_temperature_unavailable %}
         {% else%}
-          {% set state = iif(is_number(state) == true, state, state_attr(input_mode_outside_temperature,'temperature'))%}
+          {% set outside_temperature_attribute = 'temperature' %}
+          {% set state = iif(is_number(state) == true, state, state_attr(input_mode_outside_temperature, outside_temperature_attribute))%}
 
           {% if is_number(state) %}
             {% set outside_state = (state | float - input_mode_outside_temperature_threshold | float) * factor < 0 %}
@@ -2580,7 +2582,8 @@ variables:
       {% if state in ['unknown','unavailable'] %}
         {% set outside_state = input_fallback_outside_temperature_unavailable %}
       {% else%}
-        {% set state = iif(is_number(state) == true, state, state_attr(input_mode_outside_temperature,'temperature'))%}
+        {% set outside_temperature_attribute = 'temperature' %}
+        {% set state = iif(is_number(state) == true, state, state_attr(input_mode_outside_temperature, outside_temperature_attribute))%}
 
         {% if is_number(state) %}
           {% set outside_state = (state | float - input_mode_outside_temperature_threshold | float) * factor < 0 %}
@@ -3140,15 +3143,6 @@ variables:
     {{ trigger.platform == none or
        (trigger_id_defined and trigger.id in ['temperature_change_hastart', 'temperature_change_reload']) }}
 
-  is_bllaaaa: >
-    {% if trigger_id_defined and 'temperature_change_window_on' in trigger.id %}
-        {{ true }}
-    {% elif trigger_id_defined and 'temperature_change_window_off' not in trigger.id %}
-      {{ false }}
-    {% elif input_window_open_temperature | float(0) > 0 and (is_off_if_nobody_home_and_window_open_temp and not is_anybody_home_or_proximity)  %}
-      {{ true }}
-    {% endif %}
-
   is_changes_trigger: >
     {% if state_window %}
       {% if trigger_id_defined and 'temperature_change_window_on' in trigger.id %}
@@ -3315,7 +3309,7 @@ variables:
             {% set ref_temp = value_temperature_sensor | float(current_valve_temp) %}
           {% endif %}
 
-          {% if is_heat_only_if_below_real_temp and iif(factor == 1, target_temperature <= ref_temp, target_temperature >= ref_temp) %}
+          {% if not set_max_temperature and is_heat_only_if_below_real_temp and iif(factor == 1, target_temperature <= ref_temp, target_temperature >= ref_temp) %}
             {% set mode = 'off' %}
           {% endif %}
 
