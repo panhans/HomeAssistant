@@ -2322,7 +2322,7 @@ trigger:
       {% else %}
         {% set enable_liming = true %}
         {% if input_mode_winter != none %}
-          {% set enable_liming = is_state(input_mode_winter,'on') or input_liming_in_winter %}
+          {% set enable_liming = is_state(input_mode_winter, iif(input_invert_winter_mode_value, 'on', 'off')) or input_liming_in_winter %}
         {% endif %}
 
         {% set current_timestamp = now() %}
@@ -2865,7 +2865,7 @@ variables:
     {% else %}
       {% set enable_liming = true %}
       {% if input_mode_winter != none %}
-        {% set enable_liming = is_state(input_mode_winter,'on') or input_liming_in_winter %}
+        {% set enable_liming = is_state(input_mode_winter, iif(input_invert_winter_mode_value, 'on', 'off')) or input_liming_in_winter %}
       {% endif %}
 
       {% set current_timestamp = now() %}
