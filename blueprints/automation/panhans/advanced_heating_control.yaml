@@ -3119,6 +3119,17 @@ variables:
        trigger.to_state.context.user_id is none and
        trigger.to_state.context.parent_id is none }}
 
+  # A thermostat is back. If AHC didn't run while it was away (or up to 10 minutes before, the last command may have failed),
+  # it can't have missed anything and a manual change stays.
+  is_available_trigger: "{{ trigger_id_defined and trigger.id == 'temperature_change_available' }}"
+  is_command_missed: >
+    {% if is_available_trigger %}
+      {% set last_run = this.attributes.last_triggered | default(none) %}
+      {{ last_run is not none and as_datetime(last_run) >= trigger.from_state.last_changed - timedelta(minutes=10) }}
+    {% else %}
+      {{ false }}
+    {% endif %}
+
   change_temperature: >
     {% if trigger.id == 'temperature_change_valve_target' %}
        {{ trigger.to_state.attributes.get('temperature') | float(none) }}
@@ -3148,6 +3159,8 @@ variables:
       {% endif %}
     {% elif trigger.platform == none %}
       {{ true }}
+    {% elif is_available_trigger %}
+      {{ is_command_missed }}
     {% elif trigger_id_defined and trigger.id == 'temperature_change_valve_target' %}
       {{ false }}
     {% elif is_heat_only_if_below_real_temp and trigger_id_defined and 'above_temp' in trigger.id %}
@@ -3355,6 +3368,10 @@ variables:
           {% endif %}
 
         {% endfor %}
+
+        {% if is_available_trigger %}
+          {% set n.dict = n.dict | selectattr(0, 'eq', trigger.entity_id) | list %}
+        {% endif %}
 
         {% set mode = original_mode %}
 
