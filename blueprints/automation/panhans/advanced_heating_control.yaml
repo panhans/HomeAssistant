@@ -2664,7 +2664,7 @@ variables:
 
   # persons
   is_person_defined: "{{ input_persons | count > 0 or input_mode_guest != none }}"
-  is_guest_mode: "{{ input_mode_guest != none and is_state(input_mode_guest, 'on') }}"
+  is_guest_mode: "{{ input_mode_guest != none and states(input_mode_guest) in ['on','active'] }}"
   is_anybody_home: >
     {% if is_guest_mode %}
       {{ true }}
@@ -2695,7 +2695,13 @@ variables:
                                                 | count > 0 %}
 
         {% set somebody_is_leaving_person = persons_defined and persons_home | count == 0 and ['zone.home'] | expand | map(attribute='last_changed') | first | default(off_time_delta) > off_time_delta %}
-        {% set somebody_is_leaving_devices = devices_home | expand | map(attribute='last_changed') | first | default(off_time_delta) > off_time_delta %}
+        {# not for gps trackers, they also change between other zones while away #}
+        {% set somebody_is_leaving_devices = input_persons | select('is_state','not_home') | expand
+                                                | selectattr('domain', 'eq', 'device_tracker')
+                                                | selectattr('attributes.source_type', 'in', ['router','bluetooth','bluetooth_le'])
+                                                | selectattr('last_changed', '>', off_time_delta)
+                                                | list
+                                                | count > 0 %}
 
         {{ somebody_is_home or somebody_is_leaving_person or somebody_is_leaving_devices }}
       {% endif %}
