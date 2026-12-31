@@ -3623,6 +3623,7 @@ variables:
   minimal_config_bypass: >
     {{
       (is_legacy_restore and is_window_trigger) or
+      (trigger_id_defined and trigger.id == 'temperature_change_window_on') or
       (is_liming_trigger)
     }}
 
