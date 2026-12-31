@@ -2044,7 +2044,7 @@ trigger:
           | expand
           | selectattr('attributes.device_class', 'eq', 'enum')
           | map(attribute='entity_id') | select('is_state','towards')
-          | map('regex_replace','_(?=[^_]*$)(.*)', '')
+          | map('regex_replace','_(direction_of_travel|[^_]*)$', '')
           | list %}
 
       {% set distances = proximity_entities
@@ -2062,7 +2062,7 @@ trigger:
           | selectattr('attributes.device_class', 'eq', 'distance')
           | selectattr('state', 'in', distances)
           | map(attribute='entity_id')
-          | map('regex_replace','_(?=[^_]*$)(.*)', '')
+          | map('regex_replace','_(direction_of_travel|[^_]*)$', '')
           | list %}
 
       {% set entites_towards_and_in_distance = entities_towards | select('in', entities_distances) | list | count > 0 %}
@@ -2084,7 +2084,7 @@ trigger:
           | expand
           | selectattr('attributes.device_class', 'eq', 'enum')
           | map(attribute='entity_id') | select('is_state','towards')
-          | map('regex_replace','_(?=[^_]*$)(.*)', '')
+          | map('regex_replace','_(direction_of_travel|[^_]*)$', '')
           | list %}
 
       {% set distances = proximity_entities
@@ -2102,7 +2102,7 @@ trigger:
           | selectattr('attributes.device_class', 'eq', 'distance')
           | selectattr('state', 'in', distances)
           | map(attribute='entity_id')
-          | map('regex_replace','_(?=[^_]*$)(.*)', '')
+          | map('regex_replace','_(direction_of_travel|[^_]*)$', '')
           | list %}
 
       {% set entites_towards_and_in_distance = entities_towards | select('in', entities_distances) | list | count > 0 %}
@@ -2637,7 +2637,7 @@ variables:
         | selectattr('attributes.device_class', 'eq', 'enum')
         | selectattr('last_changed', '<=', earliest_timestamp)
         | map(attribute='entity_id') | select('is_state','towards')
-        | map('regex_replace','_(?=[^_]*$)(.*)', '')
+        | map('regex_replace','_(direction_of_travel|[^_]*)$', '')
         | list %}
 
     {% set distances = proximity_entities
@@ -2655,7 +2655,7 @@ variables:
         | selectattr('attributes.device_class', 'eq', 'distance')
         | selectattr('state', 'in', distances)
         | map(attribute='entity_id')
-        | map('regex_replace','_(?=[^_]*$)(.*)', '')
+        | map('regex_replace','_(direction_of_travel|[^_]*)$', '')
         | list %}
 
     {% set towards_and_in_distance = entities_towards | select('in', entities_distances) | list | count > 0 %}
