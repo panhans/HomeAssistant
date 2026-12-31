@@ -2312,7 +2312,10 @@ trigger:
           | sort(attribute='time', reverse = true)
           | list  %}
 
-      {{ plan | count > 0 and now() < now().replace(second=2) }}
+      {% set plan = plan | selectattr('days', 'undefined') | list +
+                    plan | selectattr('days', 'defined') | selectattr('days', 'search', current_day) | list %}
+
+      {{ plan | count > 0 }}
 
   # liming protection
   - trigger: template
