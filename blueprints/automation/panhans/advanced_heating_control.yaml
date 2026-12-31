@@ -2403,7 +2403,7 @@ variables:
   input_temperature_comfort_static_entity: !input input_temperature_comfort_static_entity
   fallback_comfort_temperature: >
     {% if input_temperature_comfort_static_entity != [] %}
-      {{ states(input_temperature_comfort_static_entity) }}
+      {{ states(input_temperature_comfort_static_entity) | float(input_temperature_comfort_static) }}
     {% else %}
       {{ input_temperature_comfort_static }}
     {% endif %}
@@ -2415,7 +2415,7 @@ variables:
   input_temperature_eco_static_entity: !input input_temperature_eco_static_entity
   fallback_eco_temperature: >
     {% if input_temperature_eco_static_entity != [] %}
-      {{ states(input_temperature_eco_static_entity) }}
+      {{ states(input_temperature_eco_static_entity) | float(input_temperature_eco_static) }}
     {% else %}
       {{ input_temperature_eco_static }}
     {% endif %}
@@ -3212,7 +3212,7 @@ variables:
     {% if set_max_temperature %}
       {{ input_hvac_mode }}
     {% elif not state_ahc %}
-      {{ iif(input_temperature_off == 0, 'off', 'heat') }}
+      {{ iif(input_temperature_off == 0, 'off', input_hvac_mode) }}
     {% elif state_window and window_open_temperature | float == 0 and not set_max_temperature %}
       {{ 'off' }}
     {% elif entry_mode == 'off' %}
