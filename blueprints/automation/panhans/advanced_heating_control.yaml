@@ -2800,6 +2800,12 @@ variables:
     {% set on_time_delta = current_ts - timedelta(**input_windows_reaction_time_open) %}
     {% set off_time_delta = current_ts - timedelta(**input_windows_reaction_time_close) %}
 
+    {# after a HA start all sensors have just reported again, so last_changed says nothing about the windows #}
+    {% if trigger.id is defined and trigger.id in ['temperature_change_hastart', 'delayed_call_temperature_change'] %}
+      {% set on_time_delta = current_ts %}
+      {% set off_time_delta = current_ts + timedelta(seconds=1) %}
+    {% endif %}
+
     {% set has_open_windows = input_windows
         | expand
         | selectattr('state', 'in', ['on','open','tilted'])
