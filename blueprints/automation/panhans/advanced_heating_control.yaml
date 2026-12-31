@@ -2814,7 +2814,10 @@ variables:
         | list
         | count > 0 %}
 
-    {{ has_open_windows or closed_but_not_in_duration }}
+    {# a sensor that just came back online has a new last_changed, too. Only wait if the window has interrupted the heating (scene exists) #}
+    {% set is_interrupted = states['scene.' ~ this.entity_id.split('.')[1] ~ '_window'] is not none %}
+
+    {{ has_open_windows or (closed_but_not_in_duration and is_interrupted) }}
 
   # aggressive mode
   is_aggressive_mode: "{{ input_aggressive_mode_offset > 0 }}"
