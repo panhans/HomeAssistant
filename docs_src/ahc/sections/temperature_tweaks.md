@@ -43,3 +43,12 @@ If you want to synchronize a manually set temperature with your other thermostat
 !!! warning "Experimental"
 
     This feature has several side effects. It's not recommended to enable this option in a combination with generic calibration or aggressive mode.
+
+## ⏱️ Manual Change Timeout
+
+If you change the temperature by hand (on the thermostat or in Home Assistant), it normally stays until the next change of your schedule, presence and so on. With this option the thermostat goes back to its scheduled temperature after the given time.
+
+- The time starts with the last manual change.
+- If the schedule changes earlier, the scheduled temperature is set right away.
+- If the thermostat was off in between, for example because of an open window, the time starts again when it's heating.
+- `0` disables the option.

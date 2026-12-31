@@ -888,6 +888,24 @@ blueprint:
           selector:
             boolean:
 
+        input_manual_timeout:
+          name: ⏱️ Manual Change Timeout
+          description: >
+            `optional` `temperature tweak`
+
+
+            If someone changes the temperature by hand, go back to the scheduled temperature after this time. If the schedule changes earlier, the new scheduled temperature is set right away.
+            If the thermostat was off in between (e.g. open window), the time starts again when it's heating.
+
+
+            **0 = disabled:** manual changes stay until the next schedule change.
+          default:
+            hours: 0
+            minutes: 0
+            seconds: 0
+          selector:
+            duration:
+
         input_physical_change:
           name: 🛞 Physical Temperature Change / Sync
           description: >
@@ -1774,6 +1792,8 @@ blueprint:
                 - debug
 
 trigger_variables:
+  input_manual_timeout: !input input_manual_timeout
+
   # thermostats / sensors
   input_trvs: !input input_trvs
   input_temperature_sensor: !input input_temperature_sensor
@@ -1889,6 +1909,24 @@ trigger:
     for:
       seconds: 5
     id: temperature_change_valve_target
+
+  # manual change timeout
+  - trigger: state
+    entity_id: !input input_trvs
+    attribute: temperature
+    not_to:
+      - null
+    for: !input input_manual_timeout
+    enabled: "{{ timedelta(**input_manual_timeout) > timedelta(0) }}"
+    id: temperature_change_manual_timeout
+
+  # manual change timeout: thermostat is heating again, e.g. after a window was open
+  - trigger: state
+    entity_id: !input input_trvs
+    from: "off"
+    for: !input input_manual_timeout
+    enabled: "{{ timedelta(**input_manual_timeout) > timedelta(0) }}"
+    id: temperature_change_manual_timeout
 
   # eco/comfort change
   - trigger: state
@@ -3126,6 +3164,15 @@ variables:
       {{ none }}
     {% endif %}
 
+  is_manual_timeout_trigger: "{{ trigger_id_defined and trigger.id == 'temperature_change_manual_timeout' }}"
+
+  # skip if the thermostat is off or was changed again in the meantime, both start a new timeout
+  is_manual_timeout_valid: >
+    {{ is_manual_timeout_trigger and
+       states(trigger.entity_id) not in invalid_states + ['off'] and
+       states[trigger.entity_id].last_changed <= now() - timedelta(**input_manual_timeout) and
+       state_attr(trigger.entity_id, 'temperature') == trigger.to_state.attributes.get('temperature') }}
+
   is_adjustment_trigger:
     "{{ trigger_id_defined and trigger.id == 'temperature_change_heating_adjustment' and
     (entry_comfort_temp != none or entry_eco_temp != none) }}"
@@ -3150,6 +3197,8 @@ variables:
       {{ true }}
     {% elif trigger_id_defined and trigger.id == 'temperature_change_valve_target' %}
       {{ false }}
+    {% elif is_manual_timeout_trigger %}
+      {{ is_manual_timeout_valid }}
     {% elif is_heat_only_if_below_real_temp and trigger_id_defined and 'above_temp' in trigger.id %}
       {{ true }}
     {% elif is_aggressive_mode_calibration and is_aggressive_mode_trigger %}
@@ -3280,7 +3329,7 @@ variables:
       {% if not is_changes_trigger %}
         {{ n.dict }}
       {% else %}
-        {% for valve in input_trvs %}
+        {% for valve in input_trvs if not is_manual_timeout_trigger or valve == trigger.entity_id %}
 
           {% set current_valve_temp = state_attr(valve, 'current_temperature') | float(20) %}
           {% set current_valve_target_temp = state_attr(valve, 'temperature') | float(temperature) %}
