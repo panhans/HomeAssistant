@@ -3169,7 +3169,9 @@ variables:
     {{ trigger_id_defined and ("window_off" in trigger.id or "party_off" in trigger.id) and not is_legacy_restore and not (state_window or state_party) }}
 
   is_scene_destroy_trigger: >
-    {{ (is_change_trigger or trigger.id == 'temperature_change_heating_adjustment') and (state_window or state_party) }}
+    {{ trigger_id_defined and (state_window or state_party) and
+       (is_change_trigger or
+        trigger.id is match('temperature_change_(heating_adjustment|eco|comfort|winter_mode|outside|force_max)')) }}
 
   # scene management
   scene_entities: "{{ valves }}"
@@ -3877,8 +3879,12 @@ actions:
       - if:
           - condition: template
             value_template: "{{ is_scene_create_trigger }}"
+          # an existing scene is outdated if the thermostats are heating when the window opens (e.g. AHC was disabled when it was closed)
           - condition: template
-            value_template: "{{ states[scene_to_create] == none }}"
+            value_template: >
+              {{ states[scene_to_create] == none or
+                 ("window_on" in trigger.id and window_open_temperature | float(0) == 0 and
+                  valves_off_mode | count > 0 and valves_off_mode | select('is_state', 'off') | list | count == 0) }}
         then:
           - action: scene.create
             data:
@@ -3890,7 +3896,7 @@ actions:
           - condition: template
             value_template: "{{ is_scene_destroy_trigger }}"
           - condition: template
-            value_template: "{{ scenes_to_destroy | count > 0 }}"
+            value_template: "{{ scenes_to_destroy | count > 0 and not is_minimal_config }}"
         then:
           - repeat:
               count: "{{ scenes_to_destroy | count | int }}"
