@@ -3350,7 +3350,7 @@ variables:
           {% set valve_temp = iif(valve_temp < min_temp, min_temp, valve_temp) %}
           {% set valve_temp = valve_temp | round(1) %}
 
-          {% if current_valve_mode != valve_mode or current_valve_target_temp != valve_temp %}
+          {% if current_valve_mode != valve_mode or (valve_mode != 'off' and current_valve_target_temp != valve_temp) %}
             {% set n.dict = n.dict + [(valve, [{'mode': valve_mode , 'temp': valve_temp}])] %}
           {% endif %}
 
@@ -3932,7 +3932,6 @@ actions:
           - action: scene.delete
             target:
               entity_id: "{{ scene_to_apply_tmp }}"
-          - stop: "Scene applied"
         else:
           # reset
           - if:
